@@ -1,6 +1,6 @@
 # Platform Adventure Game
 
-A simple platformer game created with Pygame Zero.
+Um jogo de plataforma simples criado com Python
 
 ## Requirements
 
@@ -9,12 +9,12 @@ A simple platformer game created with Pygame Zero.
 
 ## Installation
 
-1. Create a Python virtual environment:
+1. Crie um ambiente virtual Python:
 ```bash
 python -m venv venv
 ```
 
-2. Activate the virtual environment:
+2. Ative o ambiente virtual:
 - Windows:
 ```bash
 .\venv\Scripts\activate
@@ -24,41 +24,34 @@ python -m venv venv
 source venv/bin/activate
 ```
 
-3. Install required packages:
+3. Instalar os packages necessários:
 ```bash
 pip install -r requirements.txt
 ```
 
 ## Required Assets
 
-The game needs the following image assets in the `images` folder:
+O jogo precisa dos seguintes recursos de imagem na pasta `images`:
 - hero_idle0.png, hero_idle1.png (idle animation)
 - hero_walk0.png, hero_walk1.png (running animation)
 - enemy_idle.png (idle animation)
 - enemy_walk0.png, enemy_walk1.png (running animation)
 
-Sound assets in the `sounds` folder:
+Recursos sonoros na pasta `sounds`:
 - jump.wav
 - click.wav
 
-Music assets in the `music` folder:
+Recursos musicais na pasta `music`:
 - game_music.wav
 
 ## How to Play
 
-1. Run the game:
+1. Rodar o jogo:
 ```bash
 python game.py
 ```
 
-2. Controls:
-- Left Arrow: Move left
-- Right Arrow: Move right
-- Space: Jump
-
-3. Features:
-- Main menu with start, sound toggle, and exit options
-- Animated hero character
-- Patrolling enemies
-- Platform jumping mechanics
-- Background music and sound effects
+2. Controles do jogo:
+- Seta para a esquerda: Mover para a esquerda
+- Seta para a direita: Mover para a direita
+- Espaço: Pular
