@@ -1,6 +1,6 @@
 import characters
 from pgzero.builtins import Actor
-from constants import WIDTH
+from constants import WIDTH_GAME
 
 class Enemy(characters.Character):
     def __init__(self, x, y, patrol_distance=100, behavior='patrol'):
@@ -19,7 +19,7 @@ class Enemy(characters.Character):
         if self.behavior == 'patrol':
             self.speed_x = self.direction * self.speed
             
-            if self.x > min(self.patrol_right, WIDTH - 20):
+            if self.x > min(self.patrol_right, WIDTH_GAME - 20):
                 self.direction = -1
                 self.facing_right = False
             elif self.x < max(self.patrol_left, 20):

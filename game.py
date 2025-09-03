@@ -5,11 +5,11 @@ from enemy import Enemy
 from hero import Hero
 from draw import draw_game, draw_menu
 from actions import on_mouse_down_action, on_key_down_action,update_action
-from constants import platformsList, enemiesList
+from constants import platformsList, enemiesList, WIDTH_GAME, HEIGHT_GAME,TITLE_GAME
 
-TITLE = "Platform Adventure"
-WIDTH = 800
-HEIGHT = 600
+TITLE = TITLE_GAME
+WIDTH = WIDTH_GAME
+HEIGHT = HEIGHT_GAME
 
 MENU = 0
 PLAYING = 1

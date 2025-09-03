@@ -1,6 +1,6 @@
-TITLE = "Platform Adventure"
-WIDTH = 800
-HEIGHT = 600
+TITLE_GAME = "Platform Adventure"
+WIDTH_GAME = 800
+HEIGHT_GAME = 600
 
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)

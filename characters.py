@@ -1,5 +1,5 @@
 from pygame.rect import Rect
-from constants import WIDTH, HEIGHT
+from constants import WIDTH_GAME, HEIGHT_GAME
 
 class Character:
     def __init__(self, x, y):
@@ -55,14 +55,14 @@ class Character:
         if self.x < 20:
             self.x = 20
             self.speed_x = 0
-        elif self.x > WIDTH - 20:
-            self.x = WIDTH - 20
+        elif self.x > WIDTH_GAME - 20:
+            self.x = WIDTH_GAME - 20
             self.speed_x = 0
             
         if self.y < 25:
             self.y = 25
             self.speed_y = 0
-        elif self.y > HEIGHT:
-            self.y = HEIGHT - 25
+        elif self.y > HEIGHT_GAME:
+            self.y = HEIGHT_GAME - 25
             self.speed_y = 0
             self.is_jumping = False
