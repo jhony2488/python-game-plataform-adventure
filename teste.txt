@@ -1,0 +1,404 @@
+import pgzrun
+from pygame.rect import Rect
+from pgzero.builtins import * 
+
+# Set game window dimensions
+TITLE = "Platform Adventure"
+WIDTH = 800
+HEIGHT = 600
+
+# Colors
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+PLATFORM_COLOR = (150, 75, 0)  # Brown color for platforms
+
+# Game states
+MENU = 0
+PLAYING = 1
+game_state = MENU
+
+# Menu buttons
+start_button = Rect(300, 200, 200, 50)
+sound_button = Rect(300, 300, 200, 50)
+exit_button = Rect(300, 400, 200, 50)
+
+# Sound settings
+sound_enabled = True
+
+# Game characters and elements
+class Character:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.speed_x = 0
+        self.speed_y = 0
+        self.frame = 0
+        self.facing_right = True
+        self.is_jumping = False
+        self.alive = True
+        
+    def update_animation(self):
+        if self.base_name == 'hero':
+            if self.speed_x == 0:  # Parado
+                self.frame = (self.frame + 0.1) % 2
+                self.actor.image = f'{self.base_name}_idle{int(self.frame)}'
+            else:  # Em movimento
+                if self.facing_right:  # Movendo para direita
+                    self.actor.image = 'hero_walk1'
+                else:  # Movendo para esquerda
+                    self.actor.image = 'hero_walk0'
+        else:  # enemy animations
+            if self.speed_x == 0:  # Inimigo parado
+                self.actor.image = f'{self.base_name}_idle'
+            else:  # Inimigo em movimento
+                if self.facing_right:
+                    self.actor.image = f'{self.base_name}_walk0'  # Andando para direita
+                else:
+                    self.actor.image = f'{self.base_name}_walk1'  # Andando para esquerda
+        
+    def check_platform_collisions(self, platforms):
+        new_x = self.x + self.speed_x
+        new_y = self.y + self.speed_y
+        
+        char_rect = Rect(new_x-20, new_y-25, 40, 50)
+        
+        for platform in platforms:
+            if char_rect.colliderect(platform):
+                if self.speed_y > 0:
+                    char_rect.bottom = platform.top
+                    self.y = char_rect.centery
+                    self.speed_y = 0
+                    self.is_jumping = False
+                elif self.speed_y < 0:
+                    char_rect.top = platform.bottom
+                    self.y = char_rect.centery
+                    self.speed_y = 0
+                return True
+        return False
+        
+    def check_screen_bounds(self):
+        # Limites horizontais
+        if self.x < 20:  # Limite esquerdo (considerando o tamanho do personagem)
+            self.x = 20
+            self.speed_x = 0
+        elif self.x > WIDTH - 20:  # Limite direito
+            self.x = WIDTH - 20
+            self.speed_x = 0
+            
+        # Limites verticais
+        if self.y < 25:  # Limite superior
+            self.y = 25
+            self.speed_y = 0
+        elif self.y > HEIGHT:  # Se cair abaixo da tela
+            self.y = HEIGHT - 25
+            self.speed_y = 0
+            self.is_jumping = False
+
+class Hero(Character):
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self.base_name = 'hero'
+        self.actor = Actor('hero_idle0', center=(x, y))
+        self.lives = 3
+        self.invulnerable = 0  # Invulnerability timer after getting hit
+        
+    def update(self, platforms):
+        # Apply gravity
+        self.speed_y += 0.5
+        
+        # Check platform collisions
+        self.check_platform_collisions(platforms)
+        
+        # Update position
+        self.x += self.speed_x
+        self.y += self.speed_y
+        
+        # Check and apply screen boundaries
+        self.check_screen_bounds()
+        
+        # Update actor position
+        self.actor.pos = (self.x, self.y)
+        
+        # Update animation
+        self.update_animation()
+        
+        if self.invulnerable > 0:
+            self.invulnerable -= 1
+            self.actor.opacity = 0.5 if int(self.invulnerable * 10) % 2 == 0 else 1.0
+        else:
+            self.actor.opacity = 1.0
+    
+    def hit(self):
+        if self.invulnerable <= 0:
+            self.lives -= 1
+            self.invulnerable = 60  # 1 second of invulnerability
+            if self.lives <= 0:
+                self.alive = False
+
+class Enemy(Character):
+    def __init__(self, x, y, patrol_distance=100, behavior='patrol'):
+        super().__init__(x, y)
+        self.base_name = 'enemy'
+        self.actor = Actor('enemy_walk0', center=(x, y))
+        self.patrol_left = x - patrol_distance
+        self.patrol_right = x + patrol_distance
+        self.direction = 1
+        self.behavior = behavior
+        self.attack_timer = 0
+        self.speed = 2
+        
+        # Override frame animation limits based on available sprites
+        self.walk_frames = 2  # We only have enemy_walk0 and enemy_walk1
+        
+    def update(self, platforms, hero):
+        if self.behavior == 'patrol':
+            # Basic patrol behavior
+            self.speed_x = self.direction * self.speed
+            
+            # Verificar limites da patrulha e da tela
+            if self.x > min(self.patrol_right, WIDTH - 20):
+                self.direction = -1
+                self.facing_right = False
+            elif self.x < max(self.patrol_left, 20):
+                self.direction = 1
+                self.facing_right = True
+                
+        elif self.behavior == 'chase':
+            # Chase the hero if within range
+            dx = hero.x - self.x
+            distance = abs(dx)
+            
+            if distance < 200:  # Chase range
+                self.direction = 1 if dx > 0 else -1
+                self.speed_x = self.direction * self.speed
+                self.facing_right = dx > 0
+            else:
+                self.speed_x = 0
+                
+        elif self.behavior == 'jump':
+            # Jumping enemy behavior
+            self.speed_x = self.direction * self.speed
+            
+            if self.x > self.patrol_right:
+                self.direction = -1
+                self.facing_right = False
+            elif self.x < self.patrol_left:
+                self.direction = 1
+                self.facing_right = True
+            
+            # Jump periodically when on ground
+            if not self.is_jumping and self.attack_timer <= 0:
+                self.speed_y = -15
+                self.is_jumping = True
+                self.attack_timer = 120  # Wait 2 seconds between jumps
+                
+            if self.attack_timer > 0:
+                self.attack_timer -= 1
+        
+        # Apply gravity
+        self.speed_y += 0.5
+        
+        # Check platform collisions
+        self.check_platform_collisions(platforms)
+        
+        # Update position
+        self.x += self.speed_x
+        self.y += self.speed_y
+        
+        # Check and apply screen boundaries
+        self.check_screen_bounds()
+        
+        # Update actor position
+        self.actor.pos = (self.x, self.y)
+        
+        # Update animation
+        self.update_animation()
+        
+        # Check collision with hero
+        if self.actor.colliderect(hero.actor) and hero.alive and hero.invulnerable <= 0:
+            hero.hit()
+
+# Create game objects
+player = Hero(100, 500)
+
+# Platform properties
+platforms = [
+    # Ground level
+    Rect(0, 550, 800, 20),
+    
+    # Left side platforms
+    Rect(50, 450, 120, 15),
+    Rect(200, 380, 120, 15),
+    Rect(50, 310, 120, 15),
+    
+    # Right side platforms
+    Rect(630, 450, 120, 15),
+    Rect(480, 380, 120, 15),
+    Rect(630, 310, 120, 15),
+    
+    # Middle platforms
+    Rect(340, 280, 120, 15),
+    Rect(340, 180, 120, 15),
+    
+    # Top platforms
+    Rect(200, 230, 80, 15),
+    Rect(520, 230, 80, 15),
+    
+    # Highest platform
+    Rect(340, 100, 120, 15),
+]
+
+# Create different types of enemies
+enemies = [
+    # Ground patrol enemies
+    Enemy(200, 500, patrol_distance=150, behavior='patrol'),
+    Enemy(600, 500, patrol_distance=150, behavior='patrol'),
+    
+    # Middle level enemies
+    Enemy(340, 260, patrol_distance=100, behavior='chase'),
+    
+    # Top level jumping enemy
+    Enemy(340, 80, patrol_distance=80, behavior='jump'),
+]
+
+def update():
+    global game_state
+    
+    if game_state == PLAYING:
+        if keyboard.left:
+            player.speed_x = -5
+            player.facing_right = False
+        elif keyboard.right:
+            player.speed_x = 5
+            player.facing_right = True
+        else:
+            player.speed_x = 0
+            
+        player.update(platforms)
+        
+        for enemy in enemies:
+            enemy.update(platforms, player)
+            
+        # Check if player is dead
+        if player.lives <= 0:
+            player.alive = False
+
+def reset_game():
+    """Reset all game objects to their initial state"""
+    global player, enemies
+    
+    # Reset player
+    player = Hero(100, 500)
+    
+    # Reset enemies to their initial positions
+    enemies = [
+        Enemy(200, 500, patrol_distance=150, behavior='patrol'),
+        Enemy(600, 500, patrol_distance=150, behavior='patrol'),
+        Enemy(340, 260, patrol_distance=100, behavior='chase'),
+        Enemy(340, 80, patrol_distance=80, behavior='jump'),
+    ]
+    
+    # Reinicia a música se estiver habilitada
+    if sound_enabled:
+        try:
+            music.play('game_music')
+            music.set_volume(0.5)
+        except:
+            pass
+
+def on_key_down(key):
+    global game_state, player
+    
+    if game_state == PLAYING and player.alive:
+        # Normal gameplay - jump when space is pressed
+        if key == keys.SPACE and not player.is_jumping:
+            player.speed_y = -12
+            player.is_jumping = True
+            if sound_enabled:
+                sounds.jump.play()
+    elif key == keys.SPACE:
+        # Player is dead or game is over - restart the game
+        reset_game()
+        game_state = PLAYING
+
+def on_mouse_down(pos):
+    global game_state, sound_enabled
+    
+    if game_state == MENU:
+        if start_button.collidepoint(pos):
+            game_state = PLAYING
+            if sound_enabled:
+                try:
+                    music.play('game_music')
+                    music.set_volume(0.5)  # Ajusta o volume para 50%
+                except:
+                    pass  # If music fails to play, continue without it
+                try:
+                    sounds.click.play()
+                except:
+                    pass
+        elif sound_button.collidepoint(pos):
+            sound_enabled = not sound_enabled
+            if sound_enabled:
+                try:
+                    sounds.click.play()
+                    music.unpause()
+                    music.set_volume(0.5)  # Restaura o volume para 50%
+                except:
+                    pass
+            else:
+                try:
+                    music.pause()
+                except:
+                    pass
+        elif exit_button.collidepoint(pos):
+            quit()
+
+def draw():
+    screen.clear()
+    
+    if game_state == MENU:
+        draw_menu()
+    elif game_state == PLAYING:
+        draw_game()
+
+def draw_menu():
+    screen.fill(BLACK)
+    screen.draw.filled_rect(start_button, WHITE)
+    screen.draw.filled_rect(sound_button, WHITE)
+    screen.draw.filled_rect(exit_button, WHITE)
+    
+    screen.draw.text("Start Game", center=(400, 225), fontsize=32, color=BLACK)
+    screen.draw.text("Sound: " + ("ON" if sound_enabled else "OFF"), 
+                    center=(400, 325), fontsize=32, color=BLACK)
+    screen.draw.text("Exit", center=(400, 425), fontsize=32, color=BLACK)
+
+def draw_game():
+    screen.fill((135, 206, 235))  # Sky blue background
+    
+    # Draw platforms with brown color and shadow effect
+    for platform in platforms:
+        # Draw shadow
+        shadow = Rect(platform.x + 2, platform.y + 2, platform.width, platform.height)
+        screen.draw.filled_rect(shadow, (100, 50, 0))
+        # Draw platform
+        screen.draw.filled_rect(platform, PLATFORM_COLOR)
+    
+    # Draw enemies
+    for enemy in enemies:
+        enemy.actor.draw()
+    
+    # Draw player if alive
+    if player.alive:
+        player.actor.draw()
+        # Draw lives with heart shape
+        for i in range(player.lives):
+            x, y = 30 + i * 30, 30
+            screen.draw.filled_circle((x, y), 8, (255, 0, 0))  # Main heart shape
+            screen.draw.filled_circle((x-4, y-4), 4, (255, 0, 0))  # Left bump
+            screen.draw.filled_circle((x+4, y-4), 4, (255, 0, 0))  # Right bump
+    else:
+        screen.draw.text("Game Over!", center=(400, 300), fontsize=64, color=WHITE)
+        screen.draw.text("Press SPACE to restart", center=(400, 370), fontsize=32, color=WHITE)
+
+pgzrun.go()
